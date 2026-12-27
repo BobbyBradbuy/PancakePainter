@@ -45,6 +45,21 @@ _.each(['undo', 'clipboard', 'utils', 'autotrace'], function(helperName) {
   paper[helperName] = require('./helpers/helper.' + helperName)(paper);
 });
 
+var readVectorArtwork = require('./helpers/helper.svg')(paper, window.DOMParser);
+paper.importVectorArtwork = function(svg) {
+  var result = readVectorArtwork(svg);
+  if (result.items.length) {
+    paper.finishBezierDrawing();
+    paper.deselect();
+    paper.mainLayer.activate();
+    paper.mainLayer.addChildren(result.items);
+    paper.fileChanged();
+    paper.selectAll(result.items);
+    view.update();
+  }
+  return result;
+};
+
 paper.setCursor = function(type) {
   // TODO: Implement cursor change on hover of handles, objects, etc
   if (!type) type = 'default';

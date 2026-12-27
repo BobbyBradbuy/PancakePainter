@@ -470,6 +470,26 @@ function bindControls() {
           });
         });
         break;
+      case 'file.importsvg':
+        mainWindow.dialog({
+          t: 'OpenDialog',
+          title: i18n.t('import.svg.title'),
+          filters: [{name: i18n.t('import.svg.format'), extensions: ['svg']}]
+        }, function(files) {
+          if (!files || !files.length) return;
+          try {
+            var result = paper.importVectorArtwork(fs.readFileSync(files[0], 'utf8'));
+            if (!result.items.length) {
+              toastr.warning(i18n.t('import.svg.empty'));
+            } else if (result.omitted) {
+              toastr.warning(i18n.t('import.svg.partial'));
+            }
+          } catch (e) {
+            console.error(e);
+            toastr.error(i18n.t('import.svg.error'));
+          }
+        });
+        break;
       case 'file.new':
       case 'file.close':
         checkFileStatus(function(){
