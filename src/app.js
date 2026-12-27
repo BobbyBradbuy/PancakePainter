@@ -180,10 +180,10 @@ function buildToolbar() {
     if (tool.key) {
       var title = i18n.t(tool.name);
       var $icon = tool.label ? $('<button type="button">')
-        .text(i18n.t(tool.label)).attr('aria-pressed', 'false') :
-        $('<div>').css('background-image', 'url(images/icon-' +
-          tool.key + '.png)');
-      $icon.attr({title: title, draggable: 'false'});
+        .attr({'aria-label': i18n.t(tool.label), 'aria-pressed': 'false'}) :
+        $('<div>');
+      $icon.attr({title: title, draggable: 'false'})
+        .css('background-image', 'url(images/icon-' + tool.key + '.png)');
       $t.append($('<li>')
         .addClass('tool' +  (tool.cursorColors === true ? ' color-change' : ''))
         .attr('id', 'tool-' + tool.key)
