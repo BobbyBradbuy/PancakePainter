@@ -32,6 +32,9 @@
 the top rotation handle to rotate it.
    * Click and drag points on the line to move them, shift-click to remove, or
 click an area on the line without any points to add a new point.
+   * Hold Alt (Option on Mac) and drag an existing point to pull out Bézier
+   handles. Alt-click the point to clear both handles. In either case, the
+   point stays in place. Drag either handle to adjust it on its own.
    * Click and drag the selected object anywhere else to move it to a new
 position.
  0. **Manual image trace import tool:**
