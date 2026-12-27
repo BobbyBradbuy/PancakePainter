@@ -344,7 +344,7 @@ canvas#autotrace-preview {
 
   // Normally this would auto-size fine, but there are wrapping issues that
   // need to be addressed before we can handle more tools.
-  width: 400px;
+  width: 480px;
 
   ul {
     list-style: none;
@@ -362,6 +362,22 @@ canvas#autotrace-preview {
 
     &.active div {
       background-position-x: 100%;
+    }
+
+    button {
+      width: 64px;
+      height: 64px;
+      border: 2px solid #c79c57;
+      border-radius: 8px;
+      background: #fff3cf;
+      color: #4b301a;
+      font-weight: bold;
+      cursor: pointer;
+
+      &[aria-pressed="true"] {
+        background: #714a18;
+        color: white;
+      }
     }
   }
 
@@ -685,6 +701,13 @@ div.overlay-window {
 
 
 // Below certain widths, adjust layout ==============================================
+@media (max-width: 790px) {
+  #tools {
+    left: 0;
+    transform: none;
+  }
+}
+
 @media (max-width: 975px) {
   #toolback {
     #logo {
@@ -704,10 +727,16 @@ div.overlay-window {
     #logo {
       height: 20px;
       top: 33px;
+      left: auto;
+      right: 12px;
+      transform: none;
     }
 
     .ver {
-      transform: translate(258px, 0);
+      top: 58px;
+      left: auto;
+      right: 12px;
+      transform: none;
     }
   }
 }
