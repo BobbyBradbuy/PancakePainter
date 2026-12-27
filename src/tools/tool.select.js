@@ -22,7 +22,7 @@ module.exports = function(paper) {
   var selectionRectangleScale = null;
   var selectionRectangleRotation = null;
   var lastScaleRatio = 1;
-  var segment, path, selectChangeOnly, marquee;
+  var segment, handle, path, selectChangeOnly, marquee;
   paper.imageTraceMode = false;
 
   // Externalize deseletion
@@ -136,9 +136,41 @@ module.exports = function(paper) {
     return hitResult;
   };
 
-  // User clicks witht he mouse on the canvas:
+  function findHandle(selected, point) {
+    var nearest = null;
+    var distance = 5 / paper.view.zoom;
+    selected.segments.forEach(function(node) {
+      ['handleIn', 'handleOut'].forEach(function(key) {
+        if (node[key].isZero()) return;
+        var tip = selected.localToGlobal(node.point.add(node[key]));
+        var candidate = tip.getDistance(point);
+        if (candidate <= distance) {
+          nearest = {segment: node, key: key};
+          distance = candidate;
+        }
+      });
+    });
+    return nearest;
+  }
+
+  // User clicks with the mouse on the canvas:
   tool.onMouseDown = function(event) {
-    segment = path = selectChangeOnly = null;
+    segment = handle = path = selectChangeOnly = null;
+
+    if (!paper.imageTraceMode && paper.selectRect &&
+        paper.selectRect.ppaths.length === 1) {
+      var selected = paper.selectRect.ppaths[0];
+      if (selected instanceof Path) {
+        var hit = findHandle(selected, event.point);
+        if (hit) {
+          path = selected;
+          segment = hit.segment;
+          handle = hit.key;
+          selectChangeOnly = true;
+          return;
+        }
+      }
+    }
 
     // Always ensure the select Rect is above everything else before tests.
     if (paper.selectRect) {
@@ -217,7 +249,16 @@ module.exports = function(paper) {
         // Add new segment node to the path (if it's already selected)
         if (clickResult.itemSelected) {
           var location = clickResult.location;
-          segment = path.insert(location.index + 1, event.point);
+          if (location.curve.hasHandles()) {
+            var remainder = location.curve.divideAt(location);
+            if (!remainder) {
+              selectChangeOnly = true;
+              return;
+            }
+            segment = remainder.segment1;
+          } else {
+            segment = path.insert(location.index + 1, event.point);
+          }
         }
       }
     }
@@ -282,7 +323,11 @@ module.exports = function(paper) {
 
     if (segment && !paper.imageTraceMode) {
       // Individual path segment position adjustment
-      segment.point = segment.point.add(event.delta);
+      if (handle) {
+        segment[handle] = path.globalToLocal(event.point).subtract(segment.point);
+      } else {
+        segment.point = segment.point.add(event.delta);
+      }
 
       selectChangeOnly = false;
       initSelectionRectangle(path);
@@ -304,6 +349,11 @@ module.exports = function(paper) {
 
     if (paper.selectRect) {
       paper.selectRect.selected = true;
+      var selected = paper.selectRect.ppaths[0];
+      if (paper.selectRect.ppaths.length === 1 && selected instanceof Path &&
+          selected.hasHandles()) {
+        selected.fullySelected = true;
+      }
     }
 
     if (paper.imageTraceMode) {
@@ -453,6 +503,7 @@ module.exports = function(paper) {
     paper.selectRect.ppath = path;
     paper.selectRect.ppaths = [path];
     paper.selectRect.ppath.pivot = paper.selectRect.pivot;
+    if (path instanceof Path && path.hasHandles()) path.fullySelected = true;
   }
 
 
