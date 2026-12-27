@@ -19,6 +19,10 @@
    * Click and drag to draw pancake lines freehand
    * Click single points to draw polygonal shapes, press right click or
    ESC/Enter to complete drawing.
+ 0. **Using the Bézier pen:**
+  * Choose **Bézier** in the toolbar. Click to place a corner anchor, or click and drag in the direction of the stroke to place a smooth anchor with handles.
+  * Click the first anchor to close the path. Press Enter or right-click to finish an open path. Press Esc to cancel the active path.
+  * Choose **Select** and click a curve to show its handles. Drag a handle to change the curve or an anchor to move it.
  0. **Using the selection tool:**
    * Click the center or near a line to select it, shift click to add to
    selection.
@@ -61,7 +65,8 @@ position.
    * Your PancakeBot uses a readable text format for input called GCODE to
    create your pancake art. Unique to each drawing and configuration, they tell
    your bot how to move and when to extrude batter to make your drawing.
-   * To generate the file you need, use the menu "File > Export for printing..."
+  * In the export window, enable **Export circular arcs (G02/G03)** for firmware that supports these commands with relative I/J center offsets. PancakePainter approximates curved strokes with circular arcs and short straight moves. Leave the option off for the standard straight-move export.
+  * To generate the file you need, use the menu "File > Export for printing..."
 and select a location to save the file. You can then place this on your bot's
 SD card and print at your leisure.
 
