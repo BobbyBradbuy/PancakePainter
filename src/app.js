@@ -178,18 +178,19 @@ function buildToolbar() {
     }
 
     if (tool.key) {
+      var title = i18n.t(tool.name);
+      var $icon = tool.label ? $('<button type="button">')
+        .text(i18n.t(tool.label)).attr('aria-pressed', 'false') :
+        $('<div>').css('background-image', 'url(images/icon-' +
+          tool.key + '.png)');
+      $icon.attr({title: title, draggable: 'false'});
       $t.append($('<li>')
         .addClass('tool' +  (tool.cursorColors === true ? ' color-change' : ''))
         .attr('id', 'tool-' + tool.key)
         .data('cursor-key', tool.key)
         .data('cursor-offset', tool.cursorOffset)
         .data('cursor-colors', tool.cursorColors)
-        .append(
-        $('<div>').attr({
-          title: i18n.t(tool.name),
-          draggable: 'false'
-        }).css('background-image', 'url(images/icon-' + tool.key + '.png)')
-      ).click(function(){
+        .append($icon).click(function(){
         // Complete polygon draw no matter what.
         // TODO: Make all tools expose a "clear all" reset for other tools.
         if (paper.tool.polygonDrawComplete) {
@@ -198,6 +199,7 @@ function buildToolbar() {
 
         tool.activate();
         activateToolItem(this);
+        if (tool.label) $icon.blur();
       }));
     }
   });
@@ -208,11 +210,14 @@ function buildToolbar() {
 
 // Assigns the "active" class to tool items and sets editor cursor, nothing more
 function activateToolItem(item) {
-  $('#tools .tool.active').removeClass('active');
-  $(item).addClass('active');
+  $('#tools .tool.active').removeClass('active')
+    .children('button').attr('aria-pressed', 'false');
+  $(item).addClass('active').children('button').attr('aria-pressed', 'true');
 
   var cursor = '';
-  if ($(item).data('cursor-colors')) {
+  if ($(item).children('button').length) {
+    cursor = 'crosshair';
+  } else if ($(item).data('cursor-colors')) {
     cursor = 'url("images/cursor-' +
       $(item).data('cursor-key') + '-' + paper.pancakeCurrentShade + '.png")';
   } else {
@@ -223,7 +228,7 @@ function activateToolItem(item) {
     cursor+= ' ' + $(item).data('cursor-offset');
   }
 
-  $('#editor').css('cursor', cursor + ', auto');
+  $('#editor').css('cursor', cursor === 'crosshair' ? cursor : cursor + ', auto');
   paper.project.activeLayer.selected = false;
   paper.deselect();
   paper.view.update();
@@ -402,6 +407,7 @@ function bindControls() {
         mainWindow.overlay.windows.export.pickFile(function(filePath) {
           if (!filePath) return; // Cancelled
 
+          paper.finishBezierDrawing();
           mainWindow.overlay.windows.export.filePath = filePath;
           mainWindow.overlay.toggleWindow('export', true);
         });
@@ -703,6 +709,7 @@ mainWindow.overlay = {
 // Check the current file status and alert the user what to do before continuing
 // This is pretty forceful and there's no way to back out.
 function checkFileStatus(callback) {
+  paper.finishBezierDrawing();
   if (app.currentFile.changed) {
     var doSave = 0;
     if (app.currentFile.name === "") { // New file or existing?

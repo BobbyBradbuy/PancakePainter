@@ -6,6 +6,7 @@
 /*globals _, paper, app */
 var ClipperLib = require('./libs/clipper');
 var jscut = require('./libs/jscut_custom')(ClipperLib);
+var arcs = require('./helpers/helper.arcs');
 
 module.exports = function() {
   // Module level scope for config data passed when code generated
@@ -120,7 +121,9 @@ module.exports = function() {
 
   // Render the given path into GCODE
   function renderPath(path) {
-    if (!path.data.isPolygonal) {
+    if (config.exportArcs && path.hasHandles()) return renderCurvedPath(path);
+
+    if (!path.data.isPolygonal || path.hasHandles()) {
       path.flatten(config.flattenResolution);
     }
 
@@ -175,10 +178,54 @@ module.exports = function() {
         }
       } else if (index === path.segments.length-1) { // Last path segment
         // Last segment/movement, dwell on the last point
+        if (!pumpOff) out += gc('pumpoff');
         out+= gc('wait', config.endWait);
       }
     });
     return out;
+  }
+
+  function renderCurvedPath(path) {
+    var remaining = Math.max(0, path.length - config.lineEndPreShutoff);
+    var pumpOn = remaining > 0;
+    var out = gc('move', reMap(path.firstSegment.point));
+    out += gc('pumpon') + gc('wait', config.startWait);
+    if (!pumpOn) out += gc('pumpoff');
+
+    function emitCurve(curve) {
+      arcs.approximate(curve.getPoints().map(mapToMachine), config.printArea,
+        function(move) {
+          if (typeof move.clockwise === 'boolean') {
+            out += gc(move.clockwise ? 'clockwise' : 'counterclockwise', {
+              x: move.end.x, y: move.end.y, i: move.i, j: move.j
+            });
+          } else {
+            out += gc('move', move.end);
+          }
+        });
+    }
+
+    path.curves.forEach(function(curve) {
+      var length = curve.length;
+      if (pumpOn && remaining <= length + 0.000001) {
+        if (remaining < length - 0.000001) {
+          var time = curve.getTimeAt(remaining);
+          emitCurve(curve.getPart(0, time));
+          out += gc('pumpoff');
+          emitCurve(curve.getPart(time, 1));
+        } else {
+          emitCurve(curve);
+          out += gc('pumpoff');
+        }
+        pumpOn = false;
+      } else {
+        emitCurve(curve);
+        remaining -= length;
+      }
+    });
+
+    if (pumpOn) out += gc('pumpoff');
+    return out + gc('wait', config.endWait);
   }
 
   // Generate Gcode Header
@@ -190,6 +237,7 @@ module.exports = function() {
       gc('note', '----------------------------------------'),
       gc('note', 'botSpeed: ' + config.botSpeed),
       gc('note', 'flattenResolution: ' + config.flattenResolution),
+      config.exportArcs ? gc('note', 'Circular arcs enabled (G02/G03)') : '',
       gc('note', 'lineEndPreShutoff: ' + config.lineEndPreShutoff),
       gc('note', 'startWait: ' + config.startWait),
       gc('note', 'endWait: ' + config.endWait),
@@ -205,6 +253,7 @@ module.exports = function() {
       gc('note', '----------------------------------------'),
       gc('workspace', config.printArea),
       gc('units'),
+      config.exportArcs ? gc('abs') : '',
       gc('speed', config.botSpeed),
       gc('pumpoff'),
       gc('wait', 1000),
@@ -258,6 +307,8 @@ module.exports = function() {
       abs: 'G90 ;Use Absolute units',
       home: ['G00 X1 Y1 ;Help homing', 'G28 X0 Y0 ;Home All Axis'],
       move: 'G00 X%x Y%y',
+      clockwise: 'G02 X%x Y%y I%i J%j',
+      counterclockwise: 'G03 X%x Y%y I%i J%j',
       speed: 'G1 F%% ;Set Speed',
       pumpon: 'M106 ;Pump on',
       pumpoff: 'M107 ;Pump off',
@@ -291,8 +342,9 @@ module.exports = function() {
   function convertAllClosedPaths(layer) {
     _.each(layer.children, function(path){
       if (path.closed) {
+        var first = path.firstSegment;
         path.closed = false;
-        path.add(path.firstSegment.point);
+        path.add(new paper.Segment(first.point, first.handleIn));
       }
     });
   }
@@ -324,6 +376,11 @@ module.exports = function() {
       return {x: 0, y:0};
     }
 
+    var mapped = mapToMachine(p);
+    return {x: arcs.round(mapped.x), y: arcs.round(mapped.y)};
+  }
+
+  function mapToMachine(p) {
     var pa = config.printArea;
     pa = {
       x: config.noMirror ? pa.x : pa.l,
@@ -334,12 +391,8 @@ module.exports = function() {
 
     var b = config.sourceBounds;
     return {
-      x: Math.round(
-        map(b.width - (p.x - b.x), 0, b.width, pa.x, pa.l) * 1000
-      ) / 1000,
-      y: Math.round(
-        map(p.y - b.y, 0, b.height, pa.t, pa.y) * 1000
-      ) / 1000
+      x: map(b.width - (p.x - b.x), 0, b.width, pa.x, pa.l),
+      y: map(p.y - b.y, 0, b.height, pa.t, pa.y)
     };
   }
 

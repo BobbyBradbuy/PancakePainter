@@ -9,6 +9,7 @@
 var $ = window.$ = require('jquery');
 var _ = window._ = require('underscore');
 var gcRender = require('../gcode.js')(); // GCODE renderer.
+var arcs = require('../helpers/helper.arcs');
 var ipc = window.ipc = require('electron').ipcRenderer;
 var remote = require('electron').remote;
 var app = window.app = remote.app;
@@ -147,6 +148,8 @@ paper.cleanup = function() {
 paper.simulateGCODE = function(gcodeData) {
   // Prep the shade order/layer.
   currentShade = 3; // Start at darkest.
+  lastPosition = null;
+  preview = null;
   paper.shadeLayers.empty();
   paper.shadeLayers[currentShade].activate();
 
@@ -179,12 +182,13 @@ function map(x, inMin, inMax, outMin, outMax) {
   return (x - inMin) * (outMax - outMin) / (inMax - inMin) + outMin;
 }
 
-var lastP;
-var preview = {};
+var lastPosition;
+var preview;
 function drawCodeLine(line) {
   // Split by comments to remove them, trimmed, upercased then split by space
   line = line.split(';')[0].trim();
-  line = line.toUpperCase().split(' ');
+  if (!line) return;
+  line = line.toUpperCase().split(/\s+/);
 
   // Shift off the first element as the code, the rest are arguments
   var code = line.shift();
@@ -203,7 +207,7 @@ function drawCodeLine(line) {
         strokeCap: 'round',
         strokeJoin: 'round',
       });
-      if (lastP) preview.add(lastP);
+      if (lastPosition) preview.add(reMap(lastPosition));
       break;
     case 'M107': // Pump OFF
       preview = null;
@@ -217,13 +221,22 @@ function drawCodeLine(line) {
       paper.shadeLayers[currentShade].activate();
       break;
     case 'G00': // X Y Move
-      // Only draw move point if pump is on and there's a point passed to G1
-      if (args.x) {
-        var p = reMap(args);
-        lastP = reMap(args);
-        if (preview) preview.add(p);
+      if (!isFinite(args.x) || !isFinite(args.y)) break;
+      lastPosition = args;
+      if (preview) preview.add(reMap(lastPosition));
+      break;
+    case 'G02':
+    case 'G2':
+    case 'G03':
+    case 'G3':
+      if (!isFinite(args.x) || !isFinite(args.y)) break;
+      if (preview && lastPosition) {
+        arcs.trace(lastPosition, args, args.i || 0, args.j || 0,
+          code === 'G02' || code === 'G2', function(point) {
+            preview.add(reMap(point));
+          });
       }
-
+      lastPosition = args;
       break;
     case 'W1': // Workspace Setup
       printArea = args;

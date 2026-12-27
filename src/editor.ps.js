@@ -29,6 +29,13 @@ paper.pancakeCurrentShade = 0;
 
 // TODO: Load all tools in folder based on weight
 var toolPen = require('./tools/tool.pen')(paper);
+var toolBezier = require('./tools/tool.bezier')(paper);
+paper.finishBezierDrawing = toolBezier.finishDrawing;
+window.$(window.document).keyup(function(event) {
+  if (event.keyCode === 27 && paper.tool === toolBezier) {
+    toolBezier.cancelDrawing();
+  }
+});
 var toolFill = require('./tools/tool.fill')(paper); /* jshint ignore:line */
 var toolSelect = require('./tools/tool.select')(paper);
 
@@ -143,6 +150,7 @@ paper.newPBP = function(noLayers) {
 
 // Just Empty/Clear the workspace.
 paper.emptyProject = function() {
+  toolBezier.cancelDrawing();
   paper.deselect();
   paper.selectRectLast = null;
 
@@ -228,6 +236,7 @@ paper.handleClipboard = function(op) {
 
 // Render the text/SVG for the pancakebot project files
 paper.getPBP = function(){
+  paper.finishBezierDrawing();
   paper.deselect(); // Don't export with something selected!
   return project.exportJSON();
 };
@@ -244,7 +253,7 @@ paper.cleanPath = function(path){
   _.each(path.segments, function(seg, index){
     if (index > 0 && typeof path.segments[index-1] !== 'undefined') {
       var lastP = path.segments[index-1].point;
-      if (lastP.x === seg.point.x && lastP.y === seg.point.y) {
+      if (lastP.equals(seg.point) && !path.curves[index - 1].hasHandles()) {
         // Duplicate point found, remove it.
         seg.remove();
       }
