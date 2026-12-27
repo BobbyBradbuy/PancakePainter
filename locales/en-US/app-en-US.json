@@ -19,6 +19,8 @@
   },
   "tools": {
     "pen": "Batter line",
+    "bezierlabel": "Bézier",
+    "bezier": "Bézier pen. Click for a corner, drag for a smooth anchor. Enter finishes, Esc cancels.",
     "select": "Select",
     "fill": "Batter fill",
     "error": {
@@ -187,6 +189,8 @@
       "startwaitinfo": "The number of milliseconds to wait before we start moving at the beggining of a line once the pump has turned on. Correct value depends on batter viscosity and pump pressure.",
       "mirrorexport": "Mirror export",
       "mirrorexportinfo": "Mirror image before rendering GCODE, so pancake will appear correctly when flipped.",
+      "exportarcs": "Export circular arcs (G02/G03)",
+      "exportarcsinfo": "Approximate curved strokes with circular moves. Enable only for firmware that supports G02 and G03.",
       "endwait": "Line end pump OFF wait time:",
       "endwaitinfo": "The number of milliseconds to wait at the end of a line. Pump should have already shutoff early, this should ensure a clean line end. Correct value depends on batter viscosity and pump pressure.",
       "changewait": "Seconds between bottle/shade changes:",
