@@ -37,6 +37,9 @@ click an area on the line without any points to add a new point.
    point stays in place. Drag either handle to adjust it on its own.
    * Click and drag the selected object anywhere else to move it to a new
 position.
+ 0. **Importing SVG artwork:**
+   * Choose **File > Import SVG…**. The app centers the artwork on the griddle, keeps vector paths editable, and maps the fill and stroke colors to the four batter shades by lightness.
+   * SVG fills become printable filled areas. Strokes become printable lines, and each gradient becomes one shade. Transparent areas stay unprinted. Convert text and unsupported effects to paths before importing them. Use image tracing for embedded bitmaps.
  0. **Manual image trace import tool:**
    * To import an image to trace by hand, click the image import icon, then
    select the manual import icon on the left. Select your image (in any standard
