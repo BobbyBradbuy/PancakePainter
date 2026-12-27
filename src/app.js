@@ -31,6 +31,7 @@ var fs = remote.require('fs-plus');
 var scale = {};
 
 // File management  =======================================---------------------
+var quitApproved = false;
 app.currentFile = {
   name: "", // Name for the file (no path)
   path: path.join(app.getPath('userDesktop'), i18n.t('file.default')),
@@ -414,10 +415,8 @@ function bindControls() {
         break;
 
       case 'file.saveas':
-        app.currentFile.name = "";
-        /* falls through */
       case 'file.save':
-        if (app.currentFile.name === "") {
+        if (menu === 'file.saveas' || app.currentFile.name === "") {
           mainWindow.dialog({
             t: 'SaveDialog',
             title: i18n.t(menu), // Same app namespace i18n key for title :)
@@ -432,15 +431,15 @@ function bindControls() {
             if (filePath.split('.').pop().toLowerCase() !== 'pbp') {
               filePath += '.pbp';
             }
-            app.currentFile.path = filePath;
-            app.currentFile.name = path.parse(filePath).base;
-
             try {
-              fs.writeFileSync(app.currentFile.path, paper.getPBP()); // Write file!
+              fs.writeFileSync(filePath, paper.getPBP());
+              app.currentFile.path = filePath;
+              app.currentFile.name = path.parse(filePath).base;
               toastr.success(i18n.t('file.note', {file: app.currentFile.name}));
               app.currentFile.changed = false;
             } catch(e) {
               toastr.error(i18n.t('file.error', {file: app.currentFile.name}));
+              return;
             }
 
             if (callback) callback();
@@ -476,6 +475,13 @@ function bindControls() {
         checkFileStatus(function(){
           toastr.info(i18n.t(menu));
           paper.newPBP();
+        });
+        break;
+      case 'file.quit':
+      case 'mac.quit':
+        checkFileStatus(function() {
+          quitApproved = true;
+          app.quit();
         });
         break;
       case 'edit.selectall':
@@ -602,6 +608,7 @@ function bindControls() {
 }
 
 window.onbeforeunload = function() {
+  if (quitApproved) return;
   return checkFileStatus();
 };
 
@@ -748,6 +755,7 @@ function checkFileStatus(callback) {
         if (doSave === 1) { // Save current file
           // Save in place is sync, so doesn't need to cancel close
           app.menuClick('file.save');
+          if (app.currentFile.changed) return false;
         } else { // Save new file
           app.menuClick('file.saveas', function(){
             if (callback) callback();
