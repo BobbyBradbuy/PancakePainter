@@ -19,6 +19,9 @@ module.exports = function applyTemplate() {
           accelerator: 'o'
         },
         {
+          key: 'file.importsvg'
+        },
+        {
           type: 'separator'
         },
         {
