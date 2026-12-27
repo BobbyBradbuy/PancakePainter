@@ -13,7 +13,8 @@
     "export": "&Export for printing...",
     "exportmirrored": "&Export mirrored for printing...",
     "save": "&Save Project",
-    "saveas": "Save Project &as…"
+    "saveas": "Save Project &as…",
+    "quit": "&Quit"
   },
   "edit": {
     "title": "Edit",
