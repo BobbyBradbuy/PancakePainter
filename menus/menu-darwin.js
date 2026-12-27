@@ -49,10 +49,7 @@ module.exports = function applyTemplate() {
         },
         {
           key: 'mac.quit',
-          accelerator: 'Command+Q',
-          click: function () {
-            app.quit();
-          }
+          accelerator: 'Command+Q'
         }
 
       ]
@@ -89,6 +86,12 @@ module.exports = function applyTemplate() {
         {
           key: 'file.saveas',
           accelerator: 'Command+Shift+S'
+        },
+        {
+          type: 'separator'
+        },
+        {
+          key: 'file.quit'
         }
       ]
     },

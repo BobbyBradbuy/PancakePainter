@@ -39,6 +39,13 @@ module.exports = function applyTemplate() {
         {
           key: 'file.saveas',
           accelerator: 'Control+Shift+S'
+        },
+        {
+          type: 'separator'
+        },
+        {
+          key: 'file.quit',
+          accelerator: 'Control+Q'
         }
       ]
     },
