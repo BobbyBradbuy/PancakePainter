@@ -68,6 +68,13 @@
   },
   "import": {
     "title": "Import image for tracing…",
+    "svg": {
+      "title": "Import SVG artwork",
+      "format": "SVG vector artwork",
+      "empty": "This SVG has no printable vector paths. Convert text to paths or trace embedded images first.",
+      "partial": "SVG imported. Some elements were skipped or simplified. Convert text and unsupported effects to paths for a closer match.",
+      "error": "Could not import the SVG. Check that the file opens as an SVG and try again."
+    },
     "autotitle": {
       "simple": "Import simple logo/cartoon image for tracing…",
       "complex": "Import complex image/photo for tracing…"

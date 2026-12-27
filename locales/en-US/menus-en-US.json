@@ -9,6 +9,7 @@
     "title": "&File",
     "new": "&New Project",
     "open": "&Open Project",
+    "importsvg": "&Import SVG…",
     "close": "&Close Project",
     "export": "&Export for printing...",
     "exportmirrored": "&Export mirrored for printing...",
