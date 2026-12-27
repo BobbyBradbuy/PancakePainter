@@ -22,6 +22,7 @@ module.exports = function(paper) {
   var selectionRectangleScale = null;
   var selectionRectangleRotation = null;
   var lastScaleRatio = 1;
+  var handleStart = null;
   var segment, handle, path, selectChangeOnly, marquee;
   paper.imageTraceMode = false;
 
@@ -156,6 +157,24 @@ module.exports = function(paper) {
   // User clicks with the mouse on the canvas:
   tool.onMouseDown = function(event) {
     segment = handle = path = selectChangeOnly = null;
+    handleStart = null;
+
+    if (event.modifiers.alt && !event.modifiers.shift && !paper.imageTraceMode) {
+      var anchorHit = paper.selectTestResult(event, {
+        stroke: false,
+        fill: false,
+        tolerance: 5 / paper.view.zoom
+      });
+      if (anchorHit && anchorHit.type === 'segment' &&
+          !anchorHit.pickingSelectRect && anchorHit.item instanceof Path) {
+        path = anchorHit.item;
+        segment = anchorHit.segment;
+        handleStart = event.point;
+        selectChangeOnly = true;
+        initSelectionRectangle(path);
+      }
+      return;
+    }
 
     if (!paper.imageTraceMode && paper.selectRect &&
         paper.selectRect.ppaths.length === 1) {
@@ -322,8 +341,19 @@ module.exports = function(paper) {
     }
 
     if (segment && !paper.imageTraceMode) {
-      // Individual path segment position adjustment
-      if (handle) {
+      if (handleStart) {
+        // Ignore small pointer movements so Alt-click can clear the handles.
+        var moved = event.point.getDistance(handleStart) * paper.view.zoom;
+        if (selectChangeOnly && moved < 3) return;
+        var tangent = path.globalToLocal(event.point).subtract(segment.point);
+        // At an open endpoint, pull the only handle used by the path.
+        if (!segment.next) {
+          segment.handleIn = tangent;
+        } else {
+          segment.handleOut = tangent;
+          if (segment.previous) segment.handleIn = tangent.negate();
+        }
+      } else if (handle) {
         segment[handle] = path.globalToLocal(event.point).subtract(segment.point);
       } else {
         segment.point = segment.point.add(event.delta);
@@ -385,6 +415,13 @@ module.exports = function(paper) {
   tool.onMouseUp = function() {
     selectionRectangleScale = null;
     selectionRectangleRotation = null;
+
+    if (handleStart && selectChangeOnly && segment.hasHandles()) {
+      segment.clearHandles();
+      selectChangeOnly = false;
+      initSelectionRectangle(path);
+    }
+    handleStart = null;
 
     // Completing marquee selection.
     if (marquee) {
