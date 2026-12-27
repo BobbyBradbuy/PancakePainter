@@ -244,21 +244,16 @@ canvas#autotrace-preview {
     float: left;
     padding: 0.5em;
     position: relative; }
-    #tools .tool.active div {
+    #tools .tool.active div,
+    #tools .tool.active button {
       background-position-x: 100%; }
     #tools .tool button {
-      width: 64px;
-      height: 64px;
-      border: 2px solid #c79c57;
-      border-radius: 8px;
-      background: #fff3cf;
-      color: #4b301a;
-      font-weight: bold;
-      cursor: pointer; }
-      #tools .tool button[aria-pressed="true"] {
-        background: #714a18;
-        color: white; }
-  #tools div {
+      padding: 0;
+      border: 0;
+      background-color: transparent;
+      cursor: inherit; }
+  #tools div,
+  #tools .tool button {
     background-repeat: no-repeat;
     background-position: 0 0;
     background-size: 200%;

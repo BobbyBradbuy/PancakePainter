@@ -360,29 +360,22 @@ canvas#autotrace-preview {
     padding: 0.5em;
     position: relative;
 
-    &.active div {
+    &.active div,
+    &.active button {
       background-position-x: 100%;
     }
 
     button {
-      width: 64px;
-      height: 64px;
-      border: 2px solid #c79c57;
-      border-radius: 8px;
-      background: #fff3cf;
-      color: #4b301a;
-      font-weight: bold;
-      cursor: pointer;
-
-      &[aria-pressed="true"] {
-        background: #714a18;
-        color: white;
-      }
+      padding: 0;
+      border: 0;
+      background-color: transparent;
+      cursor: inherit;
     }
   }
 
   // The individual tool button
-  div {
+  div,
+  .tool button {
     background-repeat: no-repeat;
     background-position: 0 0;
     // Set the background size forced to be twice as wide as the element
