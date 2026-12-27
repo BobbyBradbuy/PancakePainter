@@ -124,8 +124,7 @@ module.exports = function(context) {
           exportData.renderUpdate(); // Run Initial render.
           break;
         case 'renderComplete':
-          renderUpdateComplete();
-          exportData.gcode = data;
+          renderUpdateComplete(data);
           break;
       }
     });
@@ -139,6 +138,7 @@ module.exports = function(context) {
   // @see: main.js settings init default for explanations and default values.
   exportData.setRenderSettings = function() {
     var rc = exportData.renderConfig;
+    rc.exportArcs = $('#exportarcs', context).prop('checked');
     rc.flattenResolution = app.settings.v.flatten;
     rc.lineEndPreShutoff = app.settings.v.shutoff;
     rc.startWait = app.settings.v.startwait;
@@ -184,6 +184,9 @@ module.exports = function(context) {
    * Save rendered GCODE data to the given initialized filePath.
    */
   exportData.saveData = function() {
+    if (!exportData.initLoaded || exportData.renderUpdateRunning ||
+        !exportData.gcode) return;
+
     try {
       fs.writeFileSync(exportData.filePath, exportData.gcode); // Write file!
 
@@ -232,19 +235,32 @@ module.exports = function(context) {
    * Run a render multiprocess render update.
    */
   exportData.renderUpdate = function () {
-    if (!exportData.renderUpdateRunning && exportData.initLoaded) {
-      exportData.renderUpdateRunning = true;
-      $loadingBar.css('opacity', 100);
-
-      exportData.$webview.send.renderTrigger();
+    if (!exportData.initLoaded) return;
+    if (exportData.renderUpdateRunning) {
+      exportData.renderQueued = true;
+      return;
     }
+
+    exportData.renderUpdateRunning = true;
+    $('button[name=export]', context).prop('disabled', true);
+    $loadingBar.css('opacity', 100);
+    exportData.$webview.send.renderTrigger();
   };
 
   /**
    * Everything that has to happen to wrap up the render update.
    */
-  function renderUpdateComplete() {
+  function renderUpdateComplete(gcode) {
     exportData.renderUpdateRunning = false;
+    if (!exportData.initLoaded) return;
+    if (exportData.renderQueued) {
+      exportData.renderQueued = false;
+      exportData.renderUpdate();
+      return;
+    }
+
+    exportData.gcode = gcode;
+    $('button[name=export]', context).prop('disabled', false);
     $loadingBar.css('opacity', 0);
   }
 
@@ -263,6 +279,7 @@ module.exports = function(context) {
    * Window show event callback, triggered on window show.
    */
   exportData.show = function() {
+    $('button[name=export]', context).prop('disabled', true);
     if (exportData.simulatorLoaded) {
       exportData.$webview.send.loadInit();
     }
@@ -275,6 +292,7 @@ module.exports = function(context) {
   exportData.hide = function() {
     exportData.$webview.send.cleanup();
     exportData.initLoaded = false;
+    exportData.renderQueued = false;
   };
 
   /**
